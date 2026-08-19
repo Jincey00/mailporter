@@ -1,0 +1,22 @@
+# --- Credentials (never commit real values) ---
+config.json
+*.secret.json
+.venv/
+venv/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# --- Env / editor ---
+.env
+.DS_Store
+*.log
+
+# --- User data that is never part of the repo ---
+rules.csv
+filters.xml

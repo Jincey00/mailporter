@@ -1,0 +1,21 @@
+{
+  "microsoft": {
+    "client_id": "PASTE_YOUR_AZURE_APP_CLIENT_ID_HERE",
+    "authority": "https://login.microsoftonline.com/consumers",
+    "scopes": [
+      "https://graph.microsoft.com/Mail.Read",
+      "https://graph.microsoft.com/Contacts.Read",
+      "offline_access"
+    ]
+  },
+  "google": {
+    "client_id": "PASTE_YOUR_GOOGLE_OAUTH_CLIENT_ID_HERE",
+    "client_secret": "PASTE_YOUR_GOOGLE_OAUTH_CLIENT_SECRET_HERE",
+    "scopes": [
+      "https://www.googleapis.com/auth/gmail.modify",
+      "https://www.googleapis.com/auth/gmail.labels",
+      "https://www.googleapis.com/auth/gmail.settings.basic",
+      "https://www.googleapis.com/auth/contacts"
+    ]
+  }
+}

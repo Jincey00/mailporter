@@ -1,0 +1,13 @@
+match_type,value,action,folder,forward_to
+# One row per Outlook rule. Columns:
+#   match_type    from | to | subject | body | has_attachment | any
+#   value         the search text (blank for has_attachment)
+#   action        move | label | mark_read | star | delete | archive | forward | important | never_spam
+#   folder        Gmail label name for move/label (may be blank for other actions)
+#   forward_to    email address for the forward action
+from,news@example.com,move,Newsletters,
+from,@mybank.com,move,Finances,
+subject,invoice,move,Bills,
+body,"meeting confirmed",star,,
+has_attachment,,star,,
+to,receipts@example.com,label,Receipts,
