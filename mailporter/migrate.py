@@ -125,7 +125,7 @@ def migrate(
                 log.info("Stop requested; halting mail import")
                 report["stopped"] = True
                 break
-            key = msg.get("internetMessageId") or f"mid:{msg['id']}"
+            key = msg["id"]
             if key in imported:
                 folder_report["skipped_dup"] += 1
                 continue

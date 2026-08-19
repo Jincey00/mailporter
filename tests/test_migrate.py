@@ -57,7 +57,7 @@ def test_migrate_resumes_skips_dups(config, patch_clients, home, tmp_path):
     state_dir = home / ".mailporter" / "pairs" / "a_hotmail.com__b_gmail.com"
     state_dir.mkdir(parents=True)
     (state_dir / "imported.jsonl").write_text(
-        "\n".join(json.dumps({"message_id": f"<{i}@x>", "folder": "x", "gmail_id": "g"})
+        "\n".join(json.dumps({"message_id": f"m{i}", "folder": "x", "gmail_id": "g"})
                  for i in range(1, 6)) + "\n"
     )
 
