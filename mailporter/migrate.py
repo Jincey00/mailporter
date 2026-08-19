@@ -104,7 +104,7 @@ def migrate(
                 report["labels_created"].append(plan.label_name)
             plan.label_id = label_id
 
-    imported = state.load_imported()
+    imported, legacy = state.load_imported()
     total_folders = len(plans)
     log.info(f"Migrating {total_folders} folders from {hotmail_user} -> {gmail_user}")
     emit({"type": "phase", "phase": "mail", "total_folders": total_folders})
@@ -125,8 +125,13 @@ def migrate(
                 log.info("Stop requested; halting mail import")
                 report["stopped"] = True
                 break
-            key = msg.get("internetMessageId") or f"mid:{msg['id']}"
-            if key in imported:
+            # Keyed by folder id + message id so the same message legitimately
+            # present in two folders is imported into both, while still being
+            # resume-safe. Legacy caches (pre-scoping) keyed on the bare
+            # internetMessageId are honored so in-flight runs don't re-import.
+            key = f"{plan.folder['id']}:{msg['id']}"
+            legacy_key = msg.get("internetMessageId")
+            if key in imported or (legacy_key and legacy_key in legacy):
                 folder_report["skipped_dup"] += 1
                 continue
             is_read = bool(msg.get("isRead"))

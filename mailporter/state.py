@@ -81,8 +81,16 @@ class State:
         return logger
 
     # --- imported message cache -------------------------------------------
-    def load_imported(self) -> dict[str, dict]:
+    def load_imported(self) -> tuple[dict[str, dict], set[str]]:
+        """Return (cache keyed by message_id, legacy bare message_ids).
+
+        Records written by mailporter >= 0.2 carry "scoped": true and are keyed
+        by "<folder_id>:<message_id>". Older records are unscoped bare
+        internetMessageIds; their raw value goes into the legacy set so resumed
+        runs don't re-import them, without re-introducing cross-folder skips.
+        """
         ids: dict[str, dict] = {}
+        legacy: set[str] = set()
         if self.imported_file.exists():
             for line in self.imported_file.read_text(encoding="utf-8").splitlines():
                 line = line.strip()
@@ -90,12 +98,15 @@ class State:
                     try:
                         rec = json.loads(line)
                         ids[rec["message_id"]] = rec
+                        if not rec.get("scoped"):
+                            legacy.add(rec["message_id"])
                     except (json.JSONDecodeError, KeyError):
                         continue
-        return ids
+        return ids, legacy
 
     def mark_imported(self, message_id: str, folder: str, gmail_id: str) -> None:
-        rec = {"message_id": message_id, "folder": folder, "gmail_id": gmail_id}
+        rec = {"message_id": message_id, "folder": folder,
+               "gmail_id": gmail_id, "scoped": True}
         with self.imported_file.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec) + "\n")
 
