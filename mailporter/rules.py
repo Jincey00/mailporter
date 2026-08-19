@@ -9,9 +9,12 @@ from __future__ import annotations
 
 import csv
 import html
-from dataclasses import dataclass, field
+import io
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
+
+from .state import mailporter_dir
 
 TEMPLATE_HEADER = ["match_type", "value", "action", "folder", "forward_to"]
 
@@ -55,41 +58,105 @@ def parse_rules_csv(path: Path) -> list[Rule]:
 
     rules: list[Rule] = []
     with path.open(encoding="utf-8-sig", newline="") as fh:
-        reader = csv.DictReader(fh)
-        if not reader.fieldnames or "match_type" not in reader.fieldnames:
-            raise RulesError(
-                f"{path} is missing the required header row: {TEMPLATE_HEADER}\n"
-                "Run: mailporter template"
-            )
-        for lineno, row in enumerate(reader, start=2):
-            match = (row.get("match_type") or "").strip().lower()
-            action = (row.get("action") or "").strip().lower()
-            if not match and not action:
-                continue  # blank line / comment
-            if match not in VALID_MATCH:
-                raise RulesError(f"Line {lineno}: unknown match_type '{match}'")
-            if action not in VALID_ACTION:
-                raise RulesError(f"Line {lineno}: unknown action '{action}'")
-            value = (row.get("value") or "").strip()
-            if match == "has_attachment":
-                value = ""
-            elif match != "any" and not value:
-                raise RulesError(f"Line {lineno}: missing 'value' for match_type '{match}'")
-            if action in ("move", "label") and not (row.get("folder") or "").strip():
-                raise RulesError(f"Line {lineno}: action '{action}' needs a 'folder'")
-            if action == "forward" and not (row.get("forward_to") or "").strip():
-                raise RulesError(f"Line {lineno}: action 'forward' needs a 'forward_to'")
-            rules.append(Rule(
-                match_type=match,
-                value=value,
-                action=action,
-                folder=(row.get("folder") or "").strip(),
-                forward_to=(row.get("forward_to") or "").strip(),
-                source_line=lineno,
-            ))
+        rules = _parse_reader(csv.DictReader(fh), path.name)
     if not rules:
         raise RulesError(f"No rules found in {path}")
     return rules
+
+
+def rules_from_text(text: str) -> list[Rule]:
+    """Parse rules from a CSV string (the web editor / upload path)."""
+    return _parse_reader(csv.DictReader(io.StringIO(text)), "<rules.csv>")
+
+
+def _parse_reader(reader, source: str) -> list[Rule]:
+    rules: list[Rule] = []
+    if not reader.fieldnames or "match_type" not in reader.fieldnames:
+        raise RulesError(
+            f"{source} is missing the required header row: {TEMPLATE_HEADER}\n"
+            "Run: mailporter template"
+        )
+    for lineno, row in enumerate(reader, start=2):
+        match = (row.get("match_type") or "").strip().lower()
+        action = (row.get("action") or "").strip().lower()
+        if not match and not action:
+            continue  # blank line / comment
+        if match not in VALID_MATCH:
+            raise RulesError(f"Line {lineno}: unknown match_type '{match}'")
+        if action not in VALID_ACTION:
+            raise RulesError(f"Line {lineno}: unknown action '{action}'")
+        value = (row.get("value") or "").strip()
+        if match == "has_attachment":
+            value = ""
+        elif match != "any" and not value:
+            raise RulesError(f"Line {lineno}: missing 'value' for match_type '{match}'")
+        if action in ("move", "label") and not (row.get("folder") or "").strip():
+            raise RulesError(f"Line {lineno}: action '{action}' needs a 'folder'")
+        if action == "forward" and not (row.get("forward_to") or "").strip():
+            raise RulesError(f"Line {lineno}: action 'forward' needs a 'forward_to'")
+        rules.append(Rule(
+            match_type=match,
+            value=value,
+            action=action,
+            folder=(row.get("folder") or "").strip(),
+            forward_to=(row.get("forward_to") or "").strip(),
+            source_line=lineno,
+        ))
+    return rules
+
+
+def rows_to_rules(rows: list[dict[str, Any]]) -> list[Rule]:
+    """Validate a list of editor rows into Rule objects (empty list allowed)."""
+    rules: list[Rule] = []
+    for lineno, row in enumerate(rows, start=2):
+        match = (row.get("match_type") or "").strip().lower()
+        action = (row.get("action") or "").strip().lower()
+        if not match and not action:
+            continue
+        if match not in VALID_MATCH:
+            raise RulesError(f"Row {lineno}: unknown match_type '{match}'")
+        if action not in VALID_ACTION:
+            raise RulesError(f"Row {lineno}: unknown action '{action}'")
+        value = (row.get("value") or "").strip()
+        if match == "has_attachment":
+            value = ""
+        elif match != "any" and not value:
+            raise RulesError(f"Row {lineno}: missing 'value' for match_type '{match}'")
+        if action in ("move", "label") and not (row.get("folder") or "").strip():
+            raise RulesError(f"Row {lineno}: action '{action}' needs a 'folder'")
+        if action == "forward" and not (row.get("forward_to") or "").strip():
+            raise RulesError(f"Row {lineno}: action 'forward' needs a 'forward_to'")
+        rules.append(Rule(
+            match_type=match,
+            value=value,
+            action=action,
+            folder=(row.get("folder") or "").strip(),
+            forward_to=(row.get("forward_to") or "").strip(),
+            source_line=lineno,
+        ))
+    return rules
+
+
+def rules_to_csv(rules: list[Rule]) -> str:
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(TEMPLATE_HEADER)
+    for rule in rules:
+        writer.writerow([rule.match_type, rule.value, rule.action,
+                         rule.folder, rule.forward_to])
+    return buf.getvalue()
+
+
+def rules_to_rows(rules: list[Rule]) -> list[dict[str, str]]:
+    return [
+        {"match_type": r.match_type, "value": r.value, "action": r.action,
+         "folder": r.folder, "forward_to": r.forward_to}
+        for r in rules
+    ]
+
+
+def default_rules_path() -> Path:
+    return mailporter_dir() / "rules.csv"
 
 
 def rule_to_criteria(rule: Rule) -> dict[str, Any]:

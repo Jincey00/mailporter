@@ -43,6 +43,12 @@ def _build_parser() -> argparse.ArgumentParser:
     s.add_argument("--hotmail", required=True)
     s.add_argument("--gmail", required=True)
     s.set_defaults(func=cmd_status)
+
+    w = sub.add_parser("web", help="launch the local web UI")
+    w.add_argument("--host", default="127.0.0.1", help="bind host (default: 127.0.0.1)")
+    w.add_argument("--port", type=int, default=8080, help="bind port (default: 8080)")
+    w.add_argument("--no-browser", action="store_true", help="don't auto-open a browser")
+    w.set_defaults(func=cmd_web)
     return parser
 
 
@@ -78,6 +84,18 @@ def cmd_migrate(args: argparse.Namespace) -> int:
     )
     print_report(report)
     return 0 if report.get("ok", True) else 1
+
+
+def cmd_web(args: argparse.Namespace) -> int:
+    try:
+        from .web import run
+    except ImportError:
+        print("error: the web UI needs extra dependencies. Install them with:",
+              file=sys.stderr)
+        print("  pip install 'mailporter[web]'", file=sys.stderr)
+        return 1
+    run(host=args.host, port=args.port, open_browser=not args.no_browser)
+    return 0
 
 
 def cmd_status(args: argparse.Namespace) -> int:

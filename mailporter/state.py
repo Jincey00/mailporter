@@ -25,6 +25,17 @@ def _safe(name: str) -> str:
     return "".join(c if (c.isalnum() or c in "._-") else "_" for c in name)
 
 
+class TokenDirs:
+    """Just the token directories, for auth flows that don't need a user pair."""
+
+    def __init__(self):
+        base = mailporter_dir()
+        self.ms_tokens_dir = base / "ms_tokens"
+        self.g_tokens_dir = base / "g_tokens"
+        self.ms_tokens_dir.mkdir(parents=True, exist_ok=True)
+        self.g_tokens_dir.mkdir(parents=True, exist_ok=True)
+
+
 class State:
     """Persistent per-(hotmail,gmail)-pair state and resume caches."""
 

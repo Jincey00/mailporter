@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Progress - mailporter{% endblock %}
+{% block content %}
+<h1>Migration <span id="job-id">{{ job_id }}</span></h1>
+<div id="phase" class="phase muted">Starting…</div>
+
+<div id="folders"></div>
+<div id="contacts" class="subline"></div>
+<div id="rules" class="subline"></div>
+
+<button type="button" id="stop-btn" class="danger">Stop after current message</button>
+<div id="done-box" class="done hidden"></div>
+<div id="error-box" class="banner hidden"></div>
+<a id="done-link" href="/history" class="hidden">View all history</a>
+{% endblock %}

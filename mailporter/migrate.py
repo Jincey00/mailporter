@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 import time
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Optional
 
 from .auth_google import GoogleAuth, GoogleAuthError
 from .auth_ms import MsAuth, MsAuthError
@@ -20,6 +21,8 @@ from .state import State
 
 PROGRESS_EVERY = 25
 
+ProgressFn = Callable[[dict[str, Any]], None]
+
 
 def migrate(
     config: Config,
@@ -31,9 +34,19 @@ def migrate(
     dry_run: bool = False,
     exclude_folders: list[str] | None = None,
     verbose: bool = False,
+    progress: Optional[ProgressFn] = None,
+    stop_event: Optional[threading.Event] = None,
 ) -> dict[str, Any]:
     state = State(hotmail_user, gmail_user)
     log = state.setup_logging(verbose)
+
+    def emit(event: dict[str, Any]) -> None:
+        event.setdefault("ts", datetime.now(timezone.utc).isoformat())
+        if progress:
+            progress(event)
+
+    def stopped() -> bool:
+        return bool(stop_event and stop_event.is_set())
 
     try:
         ms_token = MsAuth(config, hotmail_user, state, dry_run=dry_run).token()
@@ -51,6 +64,7 @@ def migrate(
     graph = GraphClient(ms_token, log)
 
     gmail.refresh_label_map()
+    emit({"type": "phase", "phase": "inventory"})
 
     exclude = [re.compile(p, re.IGNORECASE) for p in (exclude_folders or [])]
 
@@ -77,6 +91,7 @@ def migrate(
         "contacts": {"added": 0, "skipped": 0},
         "filters": {"created": 0, "xml_path": None},
         "errors": [],
+        "stopped": False,
     }
 
     # Create labels first so imports can reference them.
@@ -92,16 +107,24 @@ def migrate(
     imported = state.load_imported()
     total_folders = len(plans)
     log.info(f"Migrating {total_folders} folders from {hotmail_user} -> {gmail_user}")
+    emit({"type": "phase", "phase": "mail", "total_folders": total_folders})
 
     for idx, (plan, name) in enumerate(plans, start=1):
         folder_report = {"source_total": 0, "migrated": 0, "skipped_dup": 0,
                          "unread": 0, "errors": 0}
         summaries = list(graph.messages_in_folder(plan.folder["id"]))
         folder_report["source_total"] = len(summaries)
-        log.info(f"[{idx}/{total_folders}] {name} ({len(summaries)} messages)")
+        total = len(summaries)
+        log.info(f"[{idx}/{total_folders}] {name} ({total} messages)")
         report["folders"][name] = folder_report
+        emit({"type": "folder_start", "folder": name, "index": idx,
+              "total_folders": total_folders, "total": total})
 
         for pos, msg in enumerate(summaries, start=1):
+            if stopped():
+                log.info("Stop requested; halting mail import")
+                report["stopped"] = True
+                break
             key = msg.get("internetMessageId") or f"mid:{msg['id']}"
             if key in imported:
                 folder_report["skipped_dup"] += 1
@@ -122,22 +145,29 @@ def migrate(
                 folder_report["errors"] += 1
                 report["errors"].append(f"{name}: {msg['id']}: {exc}")
                 log.error(f"  failed {msg['id']}: {exc}")
-            if pos % PROGRESS_EVERY == 0 and not dry_run:
-                log.info(f"  {pos}/{len(summaries)} migrated {folder_report['migrated']}")
-            time.sleep(0.05)
+            if pos % PROGRESS_EVERY == 0 or pos == total:
+                emit({"type": "folder_progress", "folder": name, "done": pos,
+                      "total": total, "migrated": folder_report["migrated"]})
+            if not dry_run:
+                time.sleep(0.05)
+        emit({"type": "folder_done", "folder": name, "report": folder_report})
+        if report["stopped"]:
+            break
 
-    if do_contacts:
-        _migrate_contacts(graph, gmail, state, log, dry_run, report)
-
-    if do_rules and rules_path:
-        _migrate_rules(rules_path, gmail, state, log, dry_run, report)
+    if not report["stopped"]:
+        if do_contacts:
+            _migrate_contacts(graph, gmail, state, log, dry_run, report, emit)
+        if do_rules and rules_path:
+            _migrate_rules(rules_path, gmail, state, log, dry_run, report, emit)
 
     state.save_report(report)
+    emit({"type": "done", "report": report})
     log.info(f"Done. Report: {state.report_file}")
     return report
 
 
-def _migrate_contacts(graph, gmail, state, log, dry_run, report) -> None:
+def _migrate_contacts(graph, gmail, state, log, dry_run, report, emit) -> None:
+    emit({"type": "phase", "phase": "contacts"})
     existing = state.load_contacts()
     added = skipped = 0
     for contact in graph.contacts():
@@ -169,11 +199,13 @@ def _migrate_contacts(graph, gmail, state, log, dry_run, report) -> None:
         except Exception as exc:  # noqa: BLE001
             report["errors"].append(f"contact {primary}: {exc}")
             log.error(f"  contact {primary}: {exc}")
+        emit({"type": "contacts_progress", "added": added, "skipped": skipped})
     report["contacts"] = {"added": added, "skipped": skipped}
     log.info(f"Contacts: {added} to add, {skipped} skipped")
 
 
-def _migrate_rules(rules_path, gmail, state, log, dry_run, report) -> None:
+def _migrate_rules(rules_path, gmail, state, log, dry_run, report, emit) -> None:
+    emit({"type": "phase", "phase": "rules"})
     path = Path(rules_path)
     try:
         rules = parse_rules_csv(path)
@@ -210,4 +242,5 @@ def _migrate_rules(rules_path, gmail, state, log, dry_run, report) -> None:
             report["errors"].append(f"filter line {rule.source_line}: {exc}")
             log.error(f"  filter line {rule.source_line}: {exc}")
     report["filters"]["created"] = created
+    emit({"type": "rules_done", "created": created})
     log.info(f"Filters created: {created} (backup XML: {state.filters_file})")

@@ -48,6 +48,9 @@ class GraphClient:
     def get(self, path: str, params: dict | None = None) -> dict[str, Any]:
         return self._request("GET", GRAPH_BASE + path, params=params).json()
 
+    def me(self) -> dict[str, Any]:
+        return self.get("/me")
+
     def iter_pages(self, path: str, params: dict | None = None, field: str = "value") -> Iterator[dict]:
         """Iterate every item across a paginated Graph collection."""
         url = GRAPH_BASE + path

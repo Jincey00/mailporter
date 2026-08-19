@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}History - mailporter{% endblock %}
+{% block content %}
+<h1>Migration history</h1>
+<table class="history">
+  <thead>
+    <tr><th>When</th><th>From</th><th>To</th><th>Folders</th><th>Messages</th>
+        <th>Contacts</th><th>Filters</th><th>Errors</th><th>Status</th></tr>
+  </thead>
+  <tbody id="history-body">
+    <tr><td colspan="9" class="muted">Loading…</td></tr>
+  </tbody>
+</table>
+{% endblock %}

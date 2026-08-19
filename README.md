@@ -1,8 +1,12 @@
 # mailporter
 
-One-shot, reusable CLI that migrates a **Hotmail / Outlook.com** mailbox into a **Gmail** account:
+Migrates a **Hotmail / Outlook.com** mailbox into a **Gmail** account:
 folders become labels, every message is copied (with original dates and read/unread state),
 contacts are imported, and your Outlook inbox rules are converted into Gmail filters.
+
+Comes with both a **CLI** and a **local web UI** (`mailporter web`) — the web UI gives you a
+dashboard to connect accounts, a wizard to start migrations, live progress, a rules editor,
+and history, all running on `http://localhost:8080` (no network exposure).
 
 Works for personal `@hotmail.com`, `@outlook.com`, and `@live.com` accounts.
 Free, open source, no per-mailbox fees. Runs on macOS and Linux.
@@ -46,11 +50,11 @@ duplicating mail.
 git clone <your-repo-url> mailporter
 cd mailporter
 python3 -m venv .venv
-.venv/bin/pip install .
+.venv/bin/pip install ".[web]"
 .venv/bin/mailporter --version
 ```
 
-(`pipx install .` also works if you use pipx.)
+(`pipx install .` also works if you use pipx. Omit the `[web]` extra if you only want the CLI.)
 
 ## Setup: register your own apps (~3 minutes, one time)
 
@@ -163,15 +167,40 @@ mailporter migrate --hotmail USER --gmail USER
                    [--verbose]
 mailporter template [--output rules.csv]
 mailporter status --hotmail USER --gmail USER   # last run's report
+mailporter web [--port 8080] [--no-browser]     # local web UI
 ```
 
 Run `mailporter migrate ... --dry-run` first to see the plan without touching anything.
+
+## Web UI
+
+```bash
+mailporter web          # opens http://localhost:8080
+```
+
+The UI runs on `127.0.0.1` only — it is not exposed to your network. It covers the whole
+workflow:
+
+- **Dashboard** — connect accounts: sign in to Microsoft (enter the device code shown on the
+  page) and Google (your browser redirects back), and remove connections.
+- **Migrate** — pick source and destination, toggle contacts/rules, exclude folders by name,
+  and start a migration.
+- **Progress** — live per-folder bars, contact/rule counters, and a "stop after current message"
+  button. One migration runs at a time.
+- **Rules** — a table editor for `rules.csv` with validation, CSV upload, and download.
+- **History** — last 50 migration reports with per-folder totals and errors.
+- **Settings** — enter and test the Microsoft + Google credentials (the same
+  `~/.mailporter/config.json` the CLI uses).
+
+All state-changing requests carry a per-install CSRF token, so a page opened from a browser
+cannot trigger sign-ins or migrations from another site.
 
 ### Where things live
 
 ```
 ~/.mailporter/
   config.json            your credentials (never committed)
+  web_secret             CSRF token for the web UI (chmod 600)
   ms_tokens/<user>.json  Microsoft refresh tokens (chmod 600)
   g_tokens/<user>.json   Google refresh tokens (chmod 600)
   pairs/<hotmail>__<gmail>/

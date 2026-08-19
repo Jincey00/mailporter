@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Rules - mailporter{% endblock %}
+{% block content %}
+<h1>Inbox rules → Gmail filters</h1>
+<p class="muted">Hotmail's rules can't be read programmatically, so define them here.
+They become Gmail filters (via the Gmail API) and a backup XML is written during migration.</p>
+
+<div class="field">
+  <label>Upload an existing rules.csv</label>
+  <input type="file" id="rules-file" accept=".csv,text/csv">
+  <button type="button" id="rules-upload">Upload</button>
+</div>
+
+<table class="rules">
+  <thead>
+    <tr>
+      <th>Match</th><th>Value</th><th>Action</th><th>Folder / Label</th><th>Forward to</th><th></th>
+    </tr>
+  </thead>
+  <tbody id="rules-body"></tbody>
+</table>
+
+<div class="toolbar">
+  <button type="button" id="rules-add">Add rule</button>
+  <button type="button" id="rules-save">Save</button>
+  <a id="rules-download" href="/api/rules/download" download>Download rules.csv</a>
+</div>
+<div id="rules-msg" class="msg"></div>
+{% endblock %}

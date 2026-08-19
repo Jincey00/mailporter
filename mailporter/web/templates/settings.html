@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Settings - mailporter{% endblock %}
+{% block content %}
+<h1>API credentials</h1>
+<p class="muted">Register your own apps so nothing secret ships with the tool.
+See the README for step-by-step instructions.</p>
+
+<form id="settings-form">
+  <h2>Microsoft (Hotmail/Outlook)</h2>
+  <div class="field">
+    <label for="ms-client-id">Application (client) ID</label>
+    <input type="text" id="ms-client-id" placeholder="00000000-0000-0000-0000-000000000000" required>
+  </div>
+  <div class="field">
+    <label for="ms-authority">Authority</label>
+    <input type="text" id="ms-authority" value="https://login.microsoftonline.com/consumers/" required>
+  </div>
+
+  <h2>Google (Gmail)</h2>
+  <div class="field">
+    <label for="g-client-id">Client ID</label>
+    <input type="text" id="g-client-id" placeholder="....apps.googleusercontent.com" required>
+  </div>
+  <div class="field">
+    <label for="g-client-secret">Client secret</label>
+    <input type="password" id="g-client-secret" required>
+  </div>
+
+  <div class="toolbar">
+    <button type="submit">Save credentials</button>
+    <button type="button" id="test-ms">Test Microsoft</button>
+    <button type="button" id="test-g">Test Google</button>
+  </div>
+  <div id="settings-msg" class="msg"></div>
+</form>
+{% endblock %}

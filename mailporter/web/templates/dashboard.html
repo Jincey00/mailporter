@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - mailporter{% endblock %}
+{% block content %}
+<h1>Connections</h1>
+<div class="cards">
+
+  <section class="card" id="ms-card">
+    <h2>Hotmail / Outlook <span class="tag">source</span></h2>
+    <p>Sign in with a personal Microsoft account to read mail and contacts.</p>
+    <form id="ms-connect" autocomplete="off">
+      <input type="email" id="ms-user" placeholder="you@hotmail.com" required>
+      <button type="submit">Sign in with Microsoft</button>
+    </form>
+    <ul id="ms-list" class="accounts"></ul>
+    <div id="ms-code" class="codebox hidden"></div>
+  </section>
+
+  <section class="card" id="g-card">
+    <h2>Google <span class="tag">destination</span></h2>
+    <p>Sign in with the Gmail account that will receive the mail.</p>
+    <form id="g-connect" autocomplete="off">
+      <input type="email" id="g-user" placeholder="you@gmail.com" required>
+      <button type="submit">Sign in with Google</button>
+    </form>
+    <ul id="g-list" class="accounts"></ul>
+  </section>
+
+</div>
+<div id="banner" class="banner hidden"></div>
+{% endblock %}

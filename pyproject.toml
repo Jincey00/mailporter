@@ -20,12 +20,14 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+web = ["fastapi>=0.110", "uvicorn>=0.29", "jinja2>=3.1"]
 
 [project.scripts]
 mailporter = "mailporter.cli:main"
 
 [tool.setuptools]
-packages = ["mailporter"]
+packages = ["mailporter", "mailporter.web"]
 
 [tool.setuptools.package-data]
 mailporter = ["rules_template.csv"]
+"mailporter.web" = ["templates/*.html", "static/*"]

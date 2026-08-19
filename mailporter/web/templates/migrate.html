@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Migrate - mailporter{% endblock %}
+{% block content %}
+<h1>Migrate</h1>
+<div id="config-warning" class="banner hidden"></div>
+
+<form id="migrate-form">
+  <div class="field">
+    <label for="hotmail">Source (Hotmail / Outlook)</label>
+    <select id="hotmail" required></select>
+  </div>
+  <div class="field">
+    <label for="gmail">Destination (Gmail)</label>
+    <select id="gmail" required></select>
+  </div>
+
+  <div class="field">
+    <label class="check"><input type="checkbox" id="do-contacts" checked> Migrate contacts</label>
+    <label class="check"><input type="checkbox" id="do-rules" checked> Create filters from rules.csv</label>
+  </div>
+
+  <div class="field">
+    <label for="exclude">Exclude folders (comma-separated names or patterns)</label>
+    <input type="text" id="exclude" placeholder="e.g. Newsletter, Promotions" value="Newsletter">
+  </div>
+
+  <button type="submit" id="start-btn">Start migration</button>
+  <span id="migrate-msg" class="msg"></span>
+</form>
+{% endblock %}
